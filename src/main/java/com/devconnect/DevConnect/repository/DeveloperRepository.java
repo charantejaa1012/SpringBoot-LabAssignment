@@ -36,30 +36,33 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
     Optional<Developer> findByEmail(String email);
 
     /**
-    * SELECT COUNT(*) FROM developers WHERE email = ? OR phone_number = ?
+     * Checks whether any developer already uses the given email or phone number.
      */
-    public boolean existsByEmailOrPhoneNumber(String email, String phoneNumber);
-
-
-    /**
-     * Custom JPQL query for skill-based search.
-     * JPQL (Java Persistence Query Language) uses entity class names and field names,
-     * not table/column names.
-     *
-     * This query:
-     *   - Selects distinct Developer objects
-     *   - Joins on the skills collection
-     *   - Filters where skill name matches (case insensitive)
-     */
-    @Query("SELECT DISTINCT d FROM Developer d JOIN d.skills s WHERE LOWER(s) = LOWER(:skillName)")
-    public List<Developer> getDeveloperBySkill(@Param("skillName") String skill);
+    boolean existsByEmailOrPhoneNumber(String email, String phoneNumber);
 
     /**
-     * Native SQL query (using actual table/column names, not entity names).
-     * Use when JPQL can't express what you need.
+     * Checks whether another developer (excluding the given ID) already uses the given email.
      */
-    @Query(value = "SELECT COUNT(*) FROM developers WHERE email = :email AND " +
-            "phone_number = :phoneNumber", nativeQuery = true)
+    boolean existsByEmailAndDeveloperIdNot(String email, Long developerId);
+
+    /**
+     * Checks whether another developer (excluding the given ID) already uses the given phone number.
+     */
+    boolean existsByPhoneNumberAndDeveloperIdNot(String phoneNumber, Long developerId);
+
+    /**
+     * Custom JPQL query for single-skill search (case-insensitive, deduplicated).
+     */
+    @Query("SELECT DISTINCT d FROM Developer d JOIN d.skills s WHERE LOWER(s.name) = LOWER(:skillName)")
+    List<Developer> getDeveloperBySkill(@Param("skillName") String skill);
+
+    /**
+     * Custom JPQL query for multi-skill search (matches developers having any of the given skill names).
+     * Expects lowercase skill names in the parameter list.
+     */
+    @Query("SELECT DISTINCT d FROM Developer d JOIN d.skills s WHERE LOWER(s.name) IN :skillNames")
+    List<Developer> findBySkillNames(@Param("skillNames") List<String> skillNames);
+
     Optional<Developer> findByEmailAndPhoneNumber(String email, String phoneNumber);
 
 }
